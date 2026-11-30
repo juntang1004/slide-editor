@@ -327,6 +327,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 
   <div class="grp"><div class="cols">
     <button type="button" class="big dd" data-cmd="show" data-need="doc" title="슬라이드 쇼 (F5 처음부터 · Shift+F5 현재부터)"><span class="ic"><svg class="i28" viewBox="0 0 28 28"><rect x="3" y="4" width="22" height="15" rx="1.5" fill="#fff" stroke="#3a4658" stroke-width="1.5"/><path d="M14 19v4M9.5 24.5h9" stroke="#3a4658" stroke-width="1.5" stroke-linecap="round"/><path d="M11.5 8.3v7.4l6-3.7z" fill="#b7472a"/></svg></span><span class="tx">슬라이드 쇼</span></button>
+<button type="button" class="big" data-cmd="help" title="사용법 · 새 탭"><span class="ic"><svg class="i28" viewBox="0 0 28 28" fill="none" stroke="#346b86" stroke-width="1.5"><path d="M4 4h8l2 2 2-2h8v19h-8l-2 2-2-2H4zM14 6v17M7 9h4M17 9h4M7 13h4M17 13h4"/></svg></span><span class="tx">사용법</span></button>
+<button type="button" class="big" data-cmd="terms" title="디자인 용어 모음 · 새 탭"><span class="ic"><svg class="i28" viewBox="0 0 28 28" fill="none" stroke="#346b86" stroke-width="1.5"><rect x="3" y="3" width="9" height="9" rx="2"/><circle cx="20" cy="7.5" r="4.5"/><path d="M3 24l4.5-9 4.5 9z"/><rect x="16" y="16" width="9" height="9" rx="2"/></svg></span><span class="tx">디자인 용어 모음</span></button>
    </div><div class="lbl">보기</div></div>
  </nav>
 
@@ -707,31 +709,33 @@ async function save(as){
  const html=serialize();
  if(!as&&fileHandle&&fileHandle.createWritable){
   try{
-   let p=await fileHandle.queryPermission?.({mode:'readwrite'});
-   if(p!=='granted')p=await fileHandle.requestPermission?.({mode:'readwrite'});
-   if(p==='granted'){await writeHandle(fileHandle,html);return saved('저장했어요 · '+fileName);}
-  }catch(err){if(err&&err.name==='AbortError')return;}
+   let permission=await fileHandle.queryPermission({mode:'readwrite'});
+   if(permission!=='granted')permission=await fileHandle.requestPermission({mode:'readwrite'});
+   if(permission!=='granted'){status('저장 권한이 없어 저장하지 못했어요. 원본 파일의 쓰기 권한을 허용해 주세요.');return;}
+   await writeHandle(fileHandle,html);return saved('원본에 저장했어요 · '+fileName);
+  }catch(err){status('원본에 저장하지 못했어요 · '+(err.message||err.name));return;}
  }
  if(window.showSaveFilePicker){
   try{
    const so={id:'slide-editor',suggestedName:fileName||'presentation.html',types:[{description:'HTML 슬라이드',accept:{'text/html':['.html','.htm']}}]};if(fileHandle)so.startIn=fileHandle;
    const h=await window.showSaveFilePicker(so);
    await writeHandle(h,html);fileHandle=h;fileName=h.name;$('#docname').textContent=fileName;return saved('저장했어요 · '+fileName);
-  }catch(err){if(err&&err.name==='AbortError')return;}
+  }catch(err){if(err&&err.name==='AbortError')return;status('저장하지 못했어요 · '+(err.message||err.name));return;}
  }
  download(html,fileName||'presentation.html');saved('저장했어요 · 다운로드 폴더를 확인하세요');
 }
 function saved(msg){setDirty(false);clearRecovery();status(msg);}
 
+let lastOpenHandle=null;
 async function openFile(){
  if(dirty&&!confirm('저장하지 않은 변경이 있어요. 버리고 다른 파일을 열까요?'))return;
  if(window.showOpenFilePicker){
   try{
-   const opts={id:'slide-editor',types:[{description:'HTML 슬라이드',accept:{'text/html':['.html','.htm']}}]};
-   const last=await idb.get('lastHandle').catch(()=>null);if(last)opts.startIn=last; // open in the folder of the last opened file
+   const opts={id:'slide-editor',mode:'readwrite',types:[{description:'HTML 슬라이드',accept:{'text/html':['.html','.htm']}}]};
+   if(lastOpenHandle)opts.startIn=lastOpenHandle; // Keep picker in the user's click activation.
    let h;try{[h]=await window.showOpenFilePicker(opts);}catch(err){if(err&&err.name==='AbortError')throw err;delete opts.startIn;[h]=await window.showOpenFilePicker(opts);}
-   const f=await h.getFile();await openText(await f.text(),f.name,h);idb.set('lastHandle',h).catch(()=>{});return;}
-  catch(err){if(err&&err.name==='AbortError')return;}
+   const f=await h.getFile();await openText(await f.text(),f.name,h);lastOpenHandle=h;idb.set('lastHandle',h).catch(()=>{});return;}
+  catch(err){if(err&&err.name==='AbortError')return;status('파일을 열지 못했어요 · '+(err.message||err.name));return;}
  }
  $('#file-open').click();
 }
@@ -742,13 +746,14 @@ function newDoc(){if(dirty&&!confirm('저장하지 않은 변경이 있어요. �
 const idb=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('slide-editor',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}));
  const tx=async(mode,fn)=>{const db=await open();return new Promise((res,rej)=>{const t=db.transaction('kv',mode),q=fn(t.objectStore('kv'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);});};
  return {get:k=>tx('readonly',s=>s.get(k)),set:(k,v)=>tx('readwrite',s=>s.put(v,k)),del:k=>tx('readwrite',s=>s.delete(k))};})();
+idb.get('lastHandle').then(h=>{lastOpenHandle=h||null;}).catch(()=>{});
 let recTimer=0;
-function scheduleRecovery(){clearTimeout(recTimer);recTimer=setTimeout(()=>{if(!D||!dirty)return;try{idb.set('recovery',{name:fileName,html:serialize(),time:Date.now()}).catch(()=>{});}catch{}},2500);}
+function scheduleRecovery(){clearTimeout(recTimer);recTimer=setTimeout(()=>{if(!D||!dirty)return;try{idb.set('recovery',{name:fileName,html:serialize(),handle:fileHandle,time:Date.now()}).catch(()=>{});}catch{}},2500);}
 function clearRecovery(){clearTimeout(recTimer);idb.del('recovery').catch(()=>{});}
 idb.get('recovery').then(r=>{
  if(!r||!r.html||D)return;
  $('#recover').style.display='block';$('#recover-info').textContent=r.name+' · '+new Date(r.time).toLocaleString();
- $('#recover-yes').onclick=async()=>{await openText(r.html,r.name,null);setDirty(true);status('복구했어요 · 원래 파일에 덮어쓰려면 저장에서 위치를 골라 주세요');};
+ $('#recover-yes').onclick=async()=>{await openText(r.html,r.name,r.handle||null);setDirty(true);status(r.handle?'복구했어요 · 저장하면 원본 파일에 반영됩니다':'복구했어요 · 첫 저장에서 저장할 파일을 선택해 주세요');};
  $('#recover-no').onclick=()=>{clearRecovery();$('#recover').style.display='none';};
 }).catch(()=>{});
 
@@ -1481,6 +1486,8 @@ const CMDS={
  pageMemo:()=>addMemo('page'),objMemo:()=>addMemo('obj'),memoList:()=>toggleSide('memo'),
  fill:openPalette,find:()=>openFind(false),replace:()=>openFind(true),
  show:b=>menuAt(b,[{ic:'▶',label:'처음부터',k:'F5',act:()=>slideShow(false)},{ic:'▷',label:'현재 슬라이드부터',k:'Shift+F5',act:()=>slideShow(true)}]),
+ help:()=>window.open('https://github.com/juntang1004/slide-editor#readme','_blank','noopener,noreferrer'),
+ terms:()=>window.open('design-terms/index.html','_blank','noopener,noreferrer'),
  outlines:()=>{showOutlines=!showOutlines;update();status(showOutlines?'개체 윤곽선을 보여 줘요 (저장 파일엔 안 나와요)':'개체 윤곽선을 숨겼어요');}
 };
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('#ribbon button,#empty button,#titlebar button,#imgbar button');if(b)e.preventDefault();},true);
@@ -1603,7 +1610,8 @@ addEventListener('drop',async e=>{
  if(f.type.startsWith('image/')){if(D)readImage(f);return;}
  if(/\.html?$/i.test(f.name)||f.type==='text/html'){
   if(dirty&&!confirm('저장하지 않은 변경이 있어요. 버리고 이 파일을 열까요?'))return;
-  let h=null;try{h=it&&it.getAsFileSystemHandle?await it.getAsFileSystemHandle():null;}catch{}
+  const handlePromise=it&&it.getAsFileSystemHandle?it.getAsFileSystemHandle():Promise.resolve(null);
+  let h=null;try{h=await handlePromise;}catch{}
   await openText(await f.text(),f.name,h&&h.kind==='file'?h:null);
  }
 });
