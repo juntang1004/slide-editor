@@ -48,3 +48,7 @@
 @media(max-width:850px){#cards{grid-template-columns:repeat(3,minmax(0,1fr))}.gallery-head{gap:8px;padding:0 10px}.gallery-head h1{font-size:15px}}
 @media(max-width:650px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}.gallery-body{grid-template-columns:96px minmax(0,1fr)}.gallery-head{flex-wrap:wrap;height:auto;min-height:70px}.tabs button{padding:6px}}
 @media(max-width:430px){#cards{grid-template-columns:1fr}}
+
+/* Standalone page, no modal backdrop or editor shell. */
+html,body{height:100%;overflow:hidden}#gallery{display:flex;flex-direction:column;position:static;width:100%;height:100dvh;margin:0;border:0;border-radius:0;box-shadow:none;max-width:none;max-height:none}#cards{grid-auto-rows:max(220px,calc((100dvh - 154px)/3))}
+@media(max-width:1150px){#cards{grid-auto-rows:250px}}

@@ -15,7 +15,7 @@
   const clock = { frozen: reduced ? STILL : 0, since: null };
   const now = () => performance.now();
   const getT = () => (clock.since == null ? clock.frozen : clock.frozen + (now() - clock.since) / 1000);
-  const running = () => !state.userPaused && !document.hidden && dlg.open;
+  const running = () => !state.userPaused && !document.hidden;
   function syncClock() {
     const run = running();
     if (run && clock.since == null) clock.since = now();
@@ -170,19 +170,14 @@
   });
   autoBtn.addEventListener('click', () => { state.userPaused = !state.userPaused; syncClock(); });
   document.addEventListener('visibilitychange', syncClock);
-  dlg.addEventListener('close', syncClock);
-  dlg.addEventListener('cancel', (ev) => {
-    if (cardsEl.querySelector('.details:not([hidden])')) {
-      ev.preventDefault();
-      cardsEl.querySelectorAll('.details').forEach(x => x.hidden = true);
-      cardsEl.querySelectorAll('.details-toggle').forEach(x => x.setAttribute('aria-expanded', 'false'));
-    } else setTimeout(syncClock, 0);
+  document.addEventListener('keydown',ev=>{
+    if(ev.key==='Escape'){
+      cardsEl.querySelectorAll('.details').forEach(x=>x.hidden=true);
+      cardsEl.querySelectorAll('.details-toggle').forEach(x=>x.setAttribute('aria-expanded','false'));
+    }
   });
-  dlg.querySelector('.close').addEventListener('click', () => dlg.close());
-  $('#reopen').addEventListener('click', () => { if (!dlg.open) dlg.showModal(); syncClock(); });
-
   tabs.forEach((b) => { b.tabIndex = b.getAttribute('aria-selected') === 'true' ? 0 : -1; });
   render();
-  if (!dlg.open) dlg.showModal();
+
   syncClock();
 })();
