@@ -7,7 +7,7 @@
 - 실행: https://juntang1004.github.io/slide-editor/
 - 저장소: https://github.com/juntang1004/slide-editor
 - 현재 원본: 이 문서가 있는 `slide-editor/` 폴더
-- 로컬 보관 자료: 저장소 밖의 `../slide-editor-local/` — 개인 발표 문서, 웹 v1~v4, 디자인 참고자료, QA 스크립트
+- 로컬 보관 자료: 공개 소스와 분리한 `.local/` — 개인 발표 문서, 디자인 참고자료, QA 스크립트. Git에서 제외되며 공개되지 않음
 - 사용자 안내: [README.md](README.md)
 - 검증 기록: [docs/verification.md](docs/verification.md)
 
@@ -61,4 +61,8 @@ GitHub의 `main`에 변경을 push하면 Pages가 배포된다. push 완료와 �
 4. GIF/PNG와 README 상대 링크, 디자인 용어의 검색·복사·작은 창을 확인한다.
 5. 필요한 검사만 수행하고, 통과/부분 성공/실패/미실행을 이유와 함께 기록한다. 같은 실패는 최초 포함 최대 4회이며 방식 변경 없이 반복하지 않는다.
 
-로컬 QA는 `../slide-editor-local/qa/`에 보관한다. 공용 도구는 `DEVTOOLS_HOME`, 브라우저는 `PLAYWRIGHT_BROWSERS_PATH`로 찾는다. 폐기한 데스크톱 폴더의 `node_modules`에 의존하지 않는다. 과거 캡처 스크립트는 최신 UI 변화에 맞춰 확인 후 사용하며, 현재 점검 스크립트는 `qa-memo-live-flow.mjs`다.
+로컬 QA는 `.local/qa/`에 보관한다. 공용 도구는 `DEVTOOLS_HOME`, 브라우저는 `PLAYWRIGHT_BROWSERS_PATH`로 찾는다. 폐기한 데스크톱 폴더의 `node_modules`에 의존하지 않는다. 과거 캡처 스크립트는 최신 UI 변화에 맞춰 확인 후 사용하며, 현재 점검 스크립트는 `qa-memo-live-flow.mjs`다.
+
+## 폴더 통합
+
+`slide-editor-local`은 정리하여 제거했다. 현재 웹 소스는 이 폴더 하나에서 관리한다. 개인 발표 문서 10개와 필요한 검사·원본 참고자료는 `.local/`에 보존하며 `.gitignore`로 제외한다. 과거 웹 v1~v4, 초기 소스, 중복 시안, GIF 중간 프레임은 휴지통으로 이동했다.
